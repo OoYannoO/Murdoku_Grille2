@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#263449">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Murdoku – Mon plateau</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;padding:14px;max-width:900px;margin-inline:auto}
+h1{font-size:1.45rem;margin:4px 0 12px}.panel{background:white;border:1px solid #dce2eb;border-radius:16px;padding:13px;margin:12px 0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}
+button,select,input{font:inherit}button{border:1px solid #cbd3df;background:#fff;border-radius:10px;padding:9px 11px;cursor:pointer}
+button.active{background:#263449;color:white;border-color:#263449}.small{padding:5px 10px}
+label{font-size:.9rem;color:#465267}.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tools button{min-height:44px}.palette{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
+.swatch{width:32px;height:32px;border:2px solid #d0d5dd;border-radius:8px;padding:0}.swatch.active{outline:3px solid #263449;outline-offset:2px}
+.furn{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.furn button{padding:8px 3px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.furn .emoji{font-size:1.6rem}.furn small{font-size:.72rem}
+.gridwrap{overflow:auto;padding-bottom:4px}
+#board{display:grid;gap:3px;min-width: min-content}
+.cell{width:clamp(43px,11vw,70px);height:clamp(43px,11vw,70px);border:1px solid #aeb8c7;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;position:relative;overflow:hidden;touch-action:manipulation}
+.cell.selected{outline:3px solid #2775d2;outline-offset:-3px}
+.furniture{font-size:clamp(16px,5vw,25px);line-height:1}.note{font-size:clamp(8px,2.4vw,12px);font-weight:600;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.people{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.person{width:18px;height:18px;border:1px solid #263449;border-radius:50%;background:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cross{position:absolute;color:#c62828;font-size:28px;font-weight:800;line-height:1;pointer-events:none}
+.hint{font-size:.82rem;color:#586579;margin:8px 0 0}
+input[type=text]{min-width:0;flex:1;padding:9px;border:1px solid #cbd3df;border-radius:9px}
+select{padding:8px;border:1px solid #cbd3df;border-radius:9px;background:white}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.danger{color:#a32020;border-color:#dbaaaa}
+footer{font-size:.78rem;color:#687386;text-align:center;padding:12px}
+</style>
+</head>
+<body>
+<h1>🏠 Murdoku – Mon plateau</h1>
+<section class="panel">
+ <div class="row between">
+  <strong>Dimensions</strong>
+  <div class="row"><label for="rows">Lignes</label><button class="small" id="rminus">−</button><b id="rval">6</b><button class="small" id="rplus">+</button></div>
+  <div class="row"><label for="cols">Colonnes</label><button class="small" id="cminus">−</button><b id="cval">6</b><button class="small" id="cplus">+</button></div>
+ </div>
+ <p class="hint">Modifier les dimensions conserve les éléments des cases qui restent dans la grille.</p>
+</section>
+<section class="panel">
+ <strong>Outil</strong>
+ <div class="tools" id="tools">
+  <button data-mode="piece" class="active">🟨 Pièces</button><button data-mode="furniture">🛋️ Mobilier</button><button data-mode="text">✍️ Texte</button>
+  <button data-mode="person">Ⓐ Initiales</button><button data-mode="cross">✕ Croix</button><button data-mode="eraser">🧽 Gomme</button>
+ </div>
+ <div id="options" style="margin-top:12px"></div>
+</section>
+<section class="panel">
+ <div class="row between"><strong>Plateau</strong><span class="hint" id="selected">Aucune case sélectionnée</span></div>
+ <div class="gridwrap"><div id="board"></div></div>
+</section>
+<section class="panel">
+ <strong>Gestion des grilles</strong>
+ <p class="hint">La grille est enregistrée automatiquement sur ce téléphone et dans ce navigateur.</p>
+ <div class="actions">
+  <button id="save">💾 Enregistrer maintenant</button>
+  <button id="export">⬇️ Exporter une grille</button>
+  <button id="import">⬆️ Importer une grille</button>
+  <button id="reset" class="danger">Tout réinitialiser</button>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+ </div>
+</section>
+<footer>Application locale Murdoku • Les données restent sur ton appareil, sauf si tu exportes le fichier.</footer>
+<script>
+const $=s=>document.querySelector(s);
+const colors=['#f5c66b','#f3a6a6','#a8c9f0','#a8d5b5','#c9afe8','#f4d7a1','#b9d8d5','#dddddd'];
+const furniture=[['🛏️','Lit'],['🪑','Chaise'],['🛋️','Canapé'],['▦','Table'],['🟫','Tapis'],['🚪','Porte'],['🪟','Fenêtre'],['🪴','Plante'],['🛁','Baignoire'],['🚽','WC'],['🧺','Panier'],['🪞','Miroir'],['🖥️','Bureau'],['🍽️','Table dressée'],['🗄️','Meuble'],['🪜','Escalier']];
+let state={rows:6,cols:6,mode:'piece',color:colors[0],furn:'🛏️',letter:'A',note:'',erase:'piece',rooms:{},furniture:{},notes:{},people:{},cross:{},selected:null};
+function key(i){return `${Math.floor(i/state.cols)}-${i%state.cols}`}
+function load(){try{const x=JSON.parse(localStorage.getItem('murdoku-state'));if(x)state={...state,...x}}catch(e){}}
+function save(){localStorage.setItem('murdoku-state',JSON.stringify(state))}
+function setMode(m){state.mode=m;renderOptions();document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));save()}
+function options(){
+ const o=$('#options');o.innerHTML='';
+ if(state.mode==='piece'){
+  o.innerHTML='<strong>Couleur de la pièce</strong><div class="palette" id="palette"></div><p class="hint">Colorie les cases pour dessiner des pièces de formes libres.</p>';
+  colors.forEach(c=>{let b=document.createElement('button');b.className='swatch'+(state.color===c?' active':'');b.style.background=c;b.onclick=()=>{state.color=c;options();save()};$('#palette').append(b)});
+ }else if(state.mode==='furniture'){
+  o.innerHTML='<strong>Choisir le mobilier</strong><div class="furn" id="furn"></div>';
+  furniture.forEach(([e,n])=>{let b=document.createElement('button');b.className=state.furn===e?'active':'';b.innerHTML=`<span class="emoji">${e}</span><small>${n}</small>`;b.onclick=()=>{state.furn=e;options();save()};$('#furn').append(b)});
+ }else if(state.mode==='text'){
+  o.innerHTML='<strong>Texte à inscrire</strong><div class="row" style="margin-top:7px"><input id="note" type="text" maxlength="24" placeholder="Écrire dans une case"></div><p class="hint">Saisis ton texte puis touche une case.</p>';
+  $('#note').value=state.note;$('#note').oninput=e=>{state.note=e.target.value;save()};
+ }else if(state.mode==='person'){
+  o.innerHTML='<strong>Choisir une initiale</strong><div class="palette" id="letters"></div><p class="hint">Plusieurs initiales peuvent cohabiter dans une case. Touche à nouveau la même initiale dans la case pour la retirer.</p>';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l=>{let b=document.createElement('button');b.textContent=l;b.className='small'+(state.letter===l?' active':'');b.onclick=()=>{state.letter=l;options();save()};$('#letters').append(b)});
+ }else if(state.mode==='cross'){o.innerHTML='<p class="hint">Touche une case pour ajouter ou retirer une croix.</p>'}
+ else {
+  o.innerHTML='<strong>Que veux-tu effacer ?</strong><div class="row" style="margin-top:8px"><select id="erase"><option value="piece">Couleur de la pièce</option><option value="furniture">Mobilier</option><option value="text">Texte</option><option value="person">Initiale sélectionnée</option><option value="allPeople">Toutes les initiales de la case</option><option value="cross">Croix</option><option value="all">Tout dans la case</option></select></div><p class="hint">La gomme n'efface que l'élément choisi.</p>';
+  $('#erase').value=state.erase;$('#erase').onchange=e=>{state.erase=e.target.value;save()};
+ }
+}
+function renderOptions(){options()}
+function act(k){
+ state.selected=k;
+ if(state.mode==='piece')state.rooms[k]=state.color;
+ if(state.mode==='furniture')state.furniture[k]=state.furn;
+ if(state.mode==='text'){if(state.note.trim())state.notes[k]=state.note.trim()}
+ if(state.mode==='person'){let a=state.people[k]||[];state.people[k]=a.includes(state.letter)?a.filter(x=>x!==state.letter):[...a,state.letter];if(!state.people[k].length)delete state.people[k]}
+ if(state.mode==='cross'){if(state.cross[k])delete state.cross[k];else state.cross[k]=true}
+ if(state.mode==='eraser'){
+  let target=state.erase;
+  if(target==='piece')delete state.rooms[k];
+  if(target==='furniture')delete state.furniture[k];
+  if(target==='text')delete state.notes[k];
+  if(target==='person'){state.people[k]=(state.people[k]||[]).filter(x=>x!==state.letter);if(!state.people[k].length)delete state.people[k]}
+  if(target==='allPeople')delete state.people[k];
+  if(target==='cross')delete state.cross[k];
+  if(target==='all'){['rooms','furniture','notes','people','cross'].forEach(x=>delete state[x][k])}
+ }
+ save();renderBoard();
+}
+function renderBoard(){
+ $('#board').style.gridTemplateColumns=`repeat(${state.cols}, minmax(0,1fr))`;
+ $('#board').innerHTML='';
+ for(let i=0;i<state.rows*state.cols;i++){
+  const k=key(i),cell=document.createElement('button');cell.className='cell'+(state.selected===k?' selected':'');cell.style.background=state.rooms[k]||'#fff';
+  if(state.furniture[k]){let f=document.createElement('span');f.className='furniture';f.textContent=state.furniture[k];cell.append(f)}
+  if(state.notes[k]){let n=document.createElement('span');n.className='note';n.textContent=state.notes[k];cell.append(n)}
+  if((state.people[k]||[]).length){let p=document.createElement('span');p.className='people';state.people[k].forEach(l=>{let q=document.createElement('span');q.className='person';q.textContent=l;p.append(q)});cell.append(p)}
+  if(state.cross[k]){let x=document.createElement('span');x.className='cross';x.textContent='×';cell.append(x)}
+  cell.onclick=()=>act(k);$('#board').append(cell);
+ }
+ $('#selected').textContent=state.selected?`Case ${state.selected}`:'Aucune case sélectionnée';
+ $('#rval').textContent=state.rows;$('#cval').textContent=state.cols;
+}
+function resize(dim,d){state[dim]=Math.max(1,Math.min(12,state[dim]+d));let maxR=state.rows,maxC=state.cols;
+ ['rooms','furniture','notes','people','cross'].forEach(group=>{Object.keys(state[group]).forEach(k=>{let [r,c]=k.split('-').map(Number);if(r>=maxR||c>=maxC)delete state[group][k]})});
+ if(state.selected){let [r,c]=state.selected.split('-').map(Number);if(r>=maxR||c>=maxC)state.selected=null}
+ save();renderBoard()
+}
+$('#rminus').onclick=()=>resize('rows',-1);$('#rplus').onclick=()=>resize('rows',1);$('#cminus').onclick=()=>resize('cols',-1);$('#cplus').onclick=()=>resize('cols',1);
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('#save').onclick=()=>{save();alert('Grille enregistrée sur ce téléphone.')};
+$('#export').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='murdoku-grille.json';a.click();URL.revokeObjectURL(a.href)};
+$('#import').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.rows||!x.cols)throw Error();state={...state,...x};save();options();renderBoard();alert('Grille importée.')}catch(err){alert('Fichier Murdoku invalide.')}};r.readAsText(f);e.target.value=''};
+$('#reset').onclick=()=>{if(confirm('Effacer tout le plateau et repartir de zéro ?')){state={...state,rows:6,cols:6,rooms:{},furniture:{},notes:{},people:{},cross:{},selected:null};save();renderBoard();options()}};
+load();renderOptions();renderBoard();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
