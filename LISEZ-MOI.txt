@@ -1,1 +1,5 @@
-Murdoku – application locale\n\nPour une installation comme application Android (icône et mode hors connexion), hébergez ces fichiers sur une adresse HTTPS, par exemple GitHub Pages. Ouvrez ensuite l'adresse dans Chrome sur le Samsung, menu ⋮ > Installer l'application (ou Ajouter à l'écran d'accueil).\n\nL'application enregistre automatiquement la grille dans le stockage local du navigateur. Utilisez Exporter une grille pour faire une sauvegarde JSON et Importer une grille pour la restaurer.\n\nImportant : ouvrir index.html directement depuis le gestionnaire de fichiers permet de tester l'interface, mais ne permet pas l'installation PWA complète ni le service worker hors connexion.
+Murdoku – application locale corrigee
+
+Pour une installation comme application Android (icône et mode hors connexion), hébergez ces fichiers sur une adresse HTTPS, par exemple GitHub Pages. Ouvrez ensuite l'adresse dans Chrome sur le Samsung, menu ⋮ > Installer l'application (ou Ajouter à l'écran d'accueil).
+
+L'application enregistre automatiquement la grille dans le stockage local du navigateur. Utilisez Exporter une grille pour faire une sauvegarde JSON et Importer une grille pour la restaurer.

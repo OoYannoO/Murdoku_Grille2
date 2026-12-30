@@ -93,7 +93,7 @@ function options(){
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l=>{let b=document.createElement('button');b.textContent=l;b.className='small'+(state.letter===l?' active':'');b.onclick=()=>{state.letter=l;options();save()};$('#letters').append(b)});
  }else if(state.mode==='cross'){o.innerHTML='<p class="hint">Touche une case pour ajouter ou retirer une croix.</p>'}
  else {
-  o.innerHTML='<strong>Que veux-tu effacer ?</strong><div class="row" style="margin-top:8px"><select id="erase"><option value="piece">Couleur de la pièce</option><option value="furniture">Mobilier</option><option value="text">Texte</option><option value="person">Initiale sélectionnée</option><option value="allPeople">Toutes les initiales de la case</option><option value="cross">Croix</option><option value="all">Tout dans la case</option></select></div><p class="hint">La gomme n'efface que l'élément choisi.</p>';
+  o.innerHTML=`<strong>Que veux-tu effacer ?</strong><div class="row" style="margin-top:8px"><select id="erase"><option value="piece">Couleur de la pièce</option><option value="furniture">Mobilier</option><option value="text">Texte</option><option value="person">Initiale sélectionnée</option><option value="allPeople">Toutes les initiales de la case</option><option value="cross">Croix</option><option value="all">Tout dans la case</option></select></div><p class="hint">La gomme n'efface que l'élément choisi.</p>`;
   $('#erase').value=state.erase;$('#erase').onchange=e=>{state.erase=e.target.value;save()};
  }
 }
